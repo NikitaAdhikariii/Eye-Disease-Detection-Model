@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: eye-disease-detection
+  labels:
+    name: eye-disease-detection
+    app: eye-disease-detection

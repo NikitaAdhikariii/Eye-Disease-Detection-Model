@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  # Test database
+  test-postgres:
+    image: postgres:13-alpine
+    environment:
+      - POSTGRES_DB=test_eye_disease_detection
+      - POSTGRES_USER=test_user
+      - POSTGRES_PASSWORD=test_password
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  # Test Redis
+  test-redis:
+    image: redis:6-alpine
+    ports:
+      - "6380:6379"
+    tmpfs:
+      - /data
+
+  # Test application
+  test-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    environment:
+      - FLASK_ENV=testing
+      - DATABASE_URL=postgresql://test_user:test_password@test-postgres:5432/test_eye_disease_detection
+      - REDIS_URL=redis://test-redis:6379/0
+    ports:
+      - "5001:5000"
+    depends_on:
+      - test-postgres
+      - test-redis
+    command: ["python", "-m", "pytest", "test_app.py", "-v"]
+    volumes:
+      - ./uploads:/app/uploads
+      - ./models:/app/models

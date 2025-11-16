@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eye-disease-config
+  namespace: eye-disease-detection
+data:
+  # Application configuration
+  FLASK_ENV: "production"
+  PYTHONPATH: "/app"
+  
+  # Database configuration
+  DATABASE_URL: "postgresql://postgres:postgres123@postgres-service:5432/eye_disease_detection"
+  
+  # Redis configuration
+  REDIS_URL: "redis://redis-service:6379/0"
+  
+  # Model configuration
+  MODEL_PATH: "/app/models/eye_disease_model.h5"
+  UPLOAD_FOLDER: "/app/uploads"
+  
+  # Notification configuration
+  SMTP_SERVER: "smtp.gmail.com"
+  SMTP_PORT: "587"
+  
+  # Logging configuration
+  LOG_LEVEL: "INFO"
+  
+  # Security configuration
+  SECRET_KEY: "your-secret-key-here"
+  
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: eye-disease-secrets
+  namespace: eye-disease-detection
+type: Opaque
+data:
+  # Base64 encoded secrets
+  EMAIL_USER: ""  # Base64 encode your email
+  EMAIL_PASSWORD: ""  # Base64 encode your password
+  POSTGRES_PASSWORD: cG9zdGdyZXMxMjM=  # postgres123
+  GRAFANA_PASSWORD: YWRtaW4=  # admin

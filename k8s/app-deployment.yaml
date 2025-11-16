@@ -1,0 +1,140 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eye-disease-app-deployment
+  namespace: eye-disease-detection
+  labels:
+    app: eye-disease-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: eye-disease-app
+  template:
+    metadata:
+      labels:
+        app: eye-disease-app
+    spec:
+      containers:
+      - name: eye-disease-app
+        image: eye-disease-detection:latest
+        ports:
+        - containerPort: 5000
+        env:
+        - name: FLASK_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: eye-disease-config
+              key: FLASK_ENV
+        - name: DATABASE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: eye-disease-config
+              key: DATABASE_URL
+        - name: REDIS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: eye-disease-config
+              key: REDIS_URL
+        - name: MODEL_PATH
+          valueFrom:
+            configMapKeyRef:
+              name: eye-disease-config
+              key: MODEL_PATH
+        - name: EMAIL_USER
+          valueFrom:
+            secretKeyRef:
+              name: eye-disease-secrets
+              key: EMAIL_USER
+        - name: EMAIL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: eye-disease-secrets
+              key: EMAIL_PASSWORD
+        volumeMounts:
+        - name: uploads-storage
+          mountPath: /app/uploads
+        - name: models-storage
+          mountPath: /app/models
+        - name: reports-storage
+          mountPath: /app/reports
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "500m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+      volumes:
+      - name: uploads-storage
+        persistentVolumeClaim:
+          claimName: uploads-pvc
+      - name: models-storage
+        persistentVolumeClaim:
+          claimName: models-pvc
+      - name: reports-storage
+        persistentVolumeClaim:
+          claimName: reports-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eye-disease-app-service
+  namespace: eye-disease-detection
+spec:
+  selector:
+    app: eye-disease-app
+  ports:
+  - port: 80
+    targetPort: 5000
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uploads-pvc
+  namespace: eye-disease-detection
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: models-pvc
+  namespace: eye-disease-detection
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: reports-pvc
+  namespace: eye-disease-detection
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
